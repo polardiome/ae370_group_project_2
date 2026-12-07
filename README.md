@@ -6,8 +6,8 @@ Composite wing structures undergo time-dependent bending under aerodynamic lift.
 
 ## The Questions
 
-1. What oscillations does the wing structure experience in response to turbulent flows and gusts?
-2. How does the rate at which the wing structure flexes affect its structural integrity?
-3. What is the least amount of material to allow the wing structure to bend to its design requirements?
-4. How does varying the angle of attack affect the response of the wing structure?
+1. What oscillations does the wing structure experience in response to turbulent flows?
+2. How does structural damping affect the magnitude and duration of wing oscillations?
+3. How does the frequency of gusts influence wing resonance and maximum deflection?
+4. How does  the angle of attack affect the response of the wing structure?
 5. How does spanwise stiffness distribution influence vibration?
