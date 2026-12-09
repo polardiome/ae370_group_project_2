@@ -11,3 +11,15 @@ Composite wing structures undergo time-dependent bending under aerodynamic lift.
 3. How does the frequency of gusts influence wing resonance and maximum deflection?
 4. How does  the angle of attack affect the response of the wing structure?
 5. How does spanwise stiffness distribution influence vibration?
+
+## The Equation
+
+We will model the composite wing structure with the damped Euler-Bernoulli beam equation
+
+$$\begin{equation}
+m(x)\frac{\partial^2 w}{\partial t^2}
++d(x)\frac{\partial w}{\partial t}
++\frac{\partial^2}{\partial x^2}
+\left(EI(x)\frac{\partial^2 w}{\partial x^2}\right)
+=q(x,t)
+\end{equation}$$
