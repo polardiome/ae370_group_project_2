@@ -27,6 +27,4 @@ m(x)\frac{\partial^2 w}{\partial t^2}
 =q(x,t)
 \end{equation}$$
 
-\[
-\boxed{q(x,t)=q_0}
-\]
+
