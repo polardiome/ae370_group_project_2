@@ -53,4 +53,3 @@ tip deflection with the analytical solution.
 \textbf{Parameter to vary:} $q_0$
 
 \textbf{Quantity to measure:} Maximum tip deflection.
-
