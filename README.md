@@ -9,10 +9,10 @@ In this project, we will simplify an aircraft wing as a one-dimensional cantilev
 
 ## The Questions
 
-1. How does the magnitude of an applied load affect the maximum deflection of the beam?
-
+1. How does the magnitude of an applied load affect the maximum deflection of the wing structure?
+2. How does structural damping affect the magnitude and duration of wing oscillations?
 3. How does the frequency of gusts influence wing resonance and maximum deflection?
-4. How does  the angle of attack affect the response of the wing structure?
+4. How does the angle of attack affect the response of the wing structure?
 5. How does spanwise stiffness distribution influence vibration?
 
 ## The Equation
