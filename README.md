@@ -28,3 +28,29 @@ m(x)\frac{\partial^2 w}{\partial t^2}
 \end{equation}$$
 
 
+\subsection{Question 1: How does the magnitude of an applied load affect maximum deflection?}
+
+Assume a uniform distributed load:
+
+\begin{equation}
+    q(x,t) = q_0
+\end{equation}
+
+We will vary $q_0$ and observe the maximum deflection 
+of the wing structure over time.
+
+For a uniform cantilever beam, the analytical static 
+tip deflection is given by
+
+\begin{equation}
+    w_{\text{tip}} = \frac{q_0 L^4}{8EI}
+\end{equation}
+
+This analytical equation can also be used to validate 
+the numerical method by comparing the numerical static 
+tip deflection with the analytical solution.
+
+\textbf{Parameter to vary:} $q_0$
+
+\textbf{Quantity to measure:} Maximum tip deflection.
+
