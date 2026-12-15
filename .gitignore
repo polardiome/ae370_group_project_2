@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+.idea/
+.mplconfig/
+.tools/
+report/*.aux
+report/*.out
+.DS_Store
