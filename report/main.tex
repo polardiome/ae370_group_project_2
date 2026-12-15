@@ -1,15 +1,12 @@
 \documentclass[11pt]{article}
 \usepackage[margin=0.85in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,graphicx,float}
-\usepackage[labelfont=bf,labelsep=period]{caption}
-\usepackage[hidelinks]{hyperref}
+\usepackage{amsmath,amssymb,graphicx,booktabs,hyperref}
+\hypersetup{hidelinks}
 \makeatletter
 \let\inputrows\@@input
 \makeatother
 \graphicspath{{../results/}}
 \input{../results/values.tex}
-\newcommand{\plotfile}[3][.92]{\begin{center}\includegraphics[width=#1\linewidth]{#2.pdf}\end{center}
-\refstepcounter{figure}\textbf{Figure \thefigure.} #3\par}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
 \begin{document}
@@ -20,16 +17,23 @@ Jiho Seo, Pranshu Bhardwaj, Adi Jha, Dmitry Moryakov\\
 \end{center}
 
 \section{Premise and equations}\label{sec:premise}
-Boeing reported an upward flex of about 7.6 m in its 787 ultimate-load test,
-which applied 150\% of the most extreme expected service forces \cite{test}.
-That demonstration motivates a different question. When upward gusts repeat,
-does the wing have time to settle, or does each gust add to the previous motion?
-The static test gives context only. Its load distribution and large deformation
-are outside our small-motion calculation.
+Aircraft wings bend under the lift produced during flight. When an aircraft
+encounters a vertical gust, the change in lift causes the wings to oscillate
+about their steady position. If a second gust arrives while the wings are
+still moving, its effect depends on whether they are moving upward or downward.
 
-\plotfile{beam}{Idealized half-wing. The dashed line marks the unloaded position. The sketch exaggerates the upward displacement.}
+Our interest in wing deflection came from Boeing's ultimate-load test of the 787. The wings
+deflected upward approximately 7.6 m under 150\% of the most extreme loads
+expected in service \cite{test}. We will study a smaller range of deflections
+to determine how a wing responds to repeated gusts and how long it continues
+to oscillate after the gusts stop.
+\begin{center}
+\includegraphics[width=.92\textwidth]{beam.pdf}
+\end{center}
+\vspace{-8pt}
+\refstepcounter{figure}\label{fig:beam}\textbf{Figure \thefigure.} Idealized half-wing. The dashed line marks the unloaded position. The sketch exaggerates the upward displacement.
 
-We study five questions with matched simulations of the same cantilever wing.
+We will address the following questions using the cantilever beam in Figure~\ref{fig:beam}.
 \begin{enumerate}
 \setlength{\itemsep}{0pt}
 \setlength{\parskip}{0pt}
@@ -40,45 +44,47 @@ We study five questions with matched simulations of the same cantilever wing.
 \item How does reducing stiffness toward the tip affect resonance?
 \end{enumerate}
 
-A single displacement cannot describe how a flexible span bends. Motion at each
-position depends on its neighbors, the root restraint and the free end. It also
-depends on the starting shape and velocity. Static solutions give useful checks,
-but do not give transient peaks or settling times. Taper changes the mode shapes
-and frequencies, so the uniform beam modes no longer solve the eigenproblem.
-We discretize the span to compute these changes and follow the motion through
-gust onset and cutoff on the same grid.
-\subsection*{From aerodynamic lift to a beam equation}
+Wing displacement depends on position and time, so we need the conditions
+at each end and the initial displacement and velocity. The static solution
+gives the equilibrium shape. To determine transient peaks and settling times
+for each stiffness distribution, we solve the initial boundary value problem
+numerically.
+
 Let $w(x,t)$ be upward displacement, $0\le x\le L$, and $B=EI(x)w_{xx}$
 the bending moment in our sign convention. The Euler--Bernoulli balance per
 unit span is $mw_{tt}+dw_t+B_{xx}=q$. Here $m$ is mass per length and $d$ is
 structural viscous damping. We represent the composite by one effective stiffness
 $EI(x)=EI_0(1-\beta x/L)$. At $\beta=0.75$ the tip retains one quarter of the root stiffness.
 
-For constant chord $c$ and speed $V$, approximate sectional lift by dynamic
-pressure times chord times a linear lift coefficient. With $\alpha$ in radians,
+We will assume a constant chord $c$, air density $\rho$ and flight speed $V$.
+The vertical velocity of the air relative to the wing is $U_g-w_t$, where
+$U_g(t)$ is the gust velocity. For small angles of attack $\alpha$ in radians
+and $|U_g-w_t|\ll V$, the lift per unit span is
 \[
 q=\tfrac12\rho V^2 c C_{L,\alpha}
 \left[\alpha+\tan^{-1}\!\left(\frac{U_g-w_t}{V}\right)\right]
 \approx a(V\alpha+U_g-w_t),\qquad a=\tfrac12\rho VcC_{L,\alpha}.
 \]
-An upward moving wing sees less upward relative flow. Bringing this term to
-the left gives the coupled problem (C),
-\begin{equation}
-\boxed{mw_{tt}+(d+a)w_t+(EI(x)w_{xx})_{xx}=a[V\alpha+U_0\sin(2\pi ft)].}
-\end{equation}
-Every term has units N/m. Model B removes $a$ from the damping only. Model A
-uses structural damping and a prescribed uniform load $q_0$ in place of the
-right side. Matched B and C runs isolate the effect of aerodynamic damping.
+Upward motion reduces the angle of attack and hence the lift. For a
+sinusoidal gust $U_g(t)=U_0\sin(2\pi ft)$, our beam equation becomes
+\[
+mw_{tt}+(d+a)w_t+(EI(x)w_{xx})_{xx}=a[V\alpha+U_0\sin(2\pi ft)].
+\]
+Each term has units of N/m. In model A we apply a uniform load $q_0$
+with structural damping alone. Models B and C have the same steady lift
+and gust. We use $d$ in B and $d+a$ in C to isolate aerodynamic damping.
 
-The root cannot translate or rotate and the tip
-carries no concentrated moment or force,
+As in the wing spar example in Lecture 19, the root is fixed and the tip
+is free. The displacement and slope vanish at the root, while the bending
+moment and shear force vanish at the tip.
 \[
 w(0,t)=w_x(0,t)=0,\qquad B(L,t)=B_x(L,t)=0.
 \]
-All initial velocities vanish. A starts straight. B and C start at the static
-shape under $aV\alpha$, so switching on steady lift cannot contaminate the gust study.
+We initially set $w_t(x,0)=0$ in all three cases. For A we set $w(x,0)=0$.
+For B and C we first solve for the static deflection under $aV\alpha$ so
+that the initial oscillations result from the gust alone.
 
-\subsection*{Selecting a physical scale}
+\section{Parameters and numerical method}\label{sec:parameters}
 Boeing gives a 60.12 m span and Mach 0.85 cruise for the 787-8 \cite{boeing}.
 We use half the span, idealizing the attachment at the centerline. At our chosen
 11 km altitude, NASA's atmospheric fit gives about 217 K and 0.365 kg/m$^3$
@@ -96,78 +102,82 @@ $U_0,f$ & 0.5 m/s, 1 Hz & 0.20 to 1.40 Hz\\
 $q_0$ (A) & 10 kN/m & 2.5 to 10 kN/m\\\bottomrule
 \end{tabular}
 \end{center}
-At $2^\circ$, steady lift is close to the 10 kN/m step load. For the uniform
-beam, $EI_0$ limits static tip deflection under that load to
-$q_0L^4/(8EI_0)=0.319$ m, about 1.1\% of the half-span. With this stiffness,
-placing the first natural frequency near 1 Hz lets us sample both sides
-of the peak. Setting $\omega_1=1.875104^2\sqrt{EI_0/m}/L^2$ to $2\pi$ rad/s
-gives $m\approx1227$ kg/m. The rounded 1200 kg/m gives 1.011 Hz.
+We chose $q_0=10$ kN/m since it approximates the steady lift at $2^\circ$.
+With the assumed $EI_0$, the uniform wing deflects $q_0L^4/(8EI_0)=0.319$ m
+under this static load, or about 1.1\% of the half-span. We wanted the
+frequency range to extend on either side of the first resonance. Setting
+$\omega_1=1.875104^2\sqrt{EI_0/m}/L^2$ equal to $2\pi$ rad/s gives
+$m\approx1227$ kg/m. We used 1200 kg/m, which gives 1.011 Hz.
 
-The structural damping ratio $\zeta_1=d/(2m\omega_1)$ spans 0.66\% to
-13.1\% (3.28\% at baseline). The range brackets the aerodynamic contribution
-$a=1140.625$ N s/m$^2$, so either damping source can dominate.
-These controlled loads and parameters do not establish whole-aircraft trim
-or actual 787 structural properties.
-\section{Numerical method and its properties}
-\subsection*{Derivation and algorithm}
-We follow the method of lines \cite[Lecture 21]{goza}, discretizing space first.
-Let $h=L/n$, $x_j=jh$, and $w_j(t)\approx w(x_j,t)$. Fit a local quadratic
-$P(s)=w_j+bs+cs^2$ through $s=-h,0,h$. Adding the two neighboring values
-cancels $b$ and gives $2c=(w_{j-1}-2w_j+w_{j+1})/h^2$. Apply this finite
-difference rule \cite[Lecture 14]{goza} twice,
+We varied $d$ above and below the aerodynamic damping coefficient
+$a=1140.625$ N s/m$^2$. The corresponding first-mode structural damping
+ratio $\zeta_1=d/(2m\omega_1)$ ranges from 0.66\% to 13.1\% and is 3.28\%
+at $d=500$. These assumptions let us compare the two sources of damping.
+We have not determined the actual structural properties or trim of the 787.
+\subsection*{Spatial discretization and time integration}
+Following the method of lines in Lectures 20 and 21, we will first
+discretize the span and then solve the resulting system of ordinary
+differential equations. Let $h=L/n$, $x_j=jh$ and $w_j(t)\approx w(x_j,t)$.
+As in Lecture 14, we fit a quadratic $P(s)=w_j+bs+cs^2$ through the three
+values at $s=-h,0,h$. Adding $P(-h)$ and $P(h)$ eliminates the linear term
+and gives $P''(0)=2c=(w_{j-1}-2w_j+w_{j+1})/h^2$. We use this approximation
+first to compute the bending moment and then to differentiate the moment,
 \[
  B_j=EI_j\frac{w_{j-1}-2w_j+w_{j+1}}{h^2},\qquad
  (Kw)_j=\frac{B_{j-1}-2B_j+B_{j+1}}{h^2}.
 \]
-For constant $EI$, the coefficients are $EI(1,-4,6,-4,1)/h^4$. For a tapered
-beam the multiplication belongs between differences. In fact,
-$(EIw_{xx})_{xx}=EIw_{xxxx}+2(EI)'w_{xxx}$ for our linear profile.
-Multiplying the final five-point formula by local stiffness would lose the second term.
+For constant $EI$ we obtain the five coefficients $EI(1,-4,6,-4,1)/h^4$.
+For our linear stiffness distribution,
+$(EIw_{xx})_{xx}=EIw_{xxxx}+2(EI)'w_{xxx}$. Multiplying the five-point
+formula by $EI_j$ would omit the second term.
 
-\textbf{Closing the rows.} Set $w_0=0$. A centered approximation to zero root
-slope gives $w_{-1}=w_1$, so $B_0=2EI_0w_1/h^2$. At the other end set
-$B_n=0$ and use $(B_{n+1}-B_{n-1})/(2h)=0$. Thus
+At the root we set $w_0=0$ and approximate
+the slope by $(w_1-w_{-1})/(2h)=0$. Thus $w_{-1}=w_1$ and
+$B_0=2EI_0w_1/h^2$. At the tip we have $B_n=0$ and
+$(B_{n+1}-B_{n-1})/(2h)=0$. Substitution gives
 \begin{align*}
  h^2(Kw)_1&=B_0-2B_1+B_2,\\
  h^2(Kw)_{n-1}&=B_{n-2}-2B_{n-1},&
  h^2(Kw)_n&=2B_{n-1}.
 \end{align*}
-There are $n$ equations for $w_1,\ldots,w_n$, including the free tip. The
-points outside the beam are eliminated before solving.
+We have eliminated the points outside the wing, leaving $n$ equations for
+the $n$ unknown displacements $w_1,\ldots,w_n$.
 
-\textbf{Method of lines.} Set $v=w_t$. With $D$ the chosen
-damping per length and $F(t)$ the prescribed load, the stacked state obeys
+We define $v=w_t$ to write the second-order
+equation as a first-order system. Let $D$ be the damping per unit span
+and $F(t)$ the applied load per unit span. Then
 \[
  y=\begin{bmatrix}w\\v\end{bmatrix},\qquad
  y'=Ay+g(t),\quad A=\begin{bmatrix}0&I\\-K/m&-DI/m\end{bmatrix},\quad
  g(t)=\begin{bmatrix}0\\F(t)\mathbf{1}/m\end{bmatrix}.
 \]
-Here $\mathbf{1}$ places the same forcing at every free node. Integrate $y'$
-from $t_k$ to $t_{k+1}$ and replace the right side by its straight-line
-interpolant between endpoints \cite[Lecture 10]{goza}. The area of that trapezoid is the step length
-times the average endpoint derivative. Collecting unknowns gives
-\begin{equation}
- \label{eq:trap}
+The vector $\mathbf{1}$ applies the same load at all $n$ points.
+Following Lecture 10, we integrate $y'$ from $t_k$ to $t_{k+1}$ and
+approximate it by a line through its endpoint values. The integral is
+then $\Delta t(y'_k+y'_{k+1})/2$. Substituting the system above and
+collecting the terms containing $y^{k+1}$ gives the trapezoidal method,
+\[
  (I-\tfrac{\Delta t}{2}A)y^{k+1}=
  (I+\tfrac{\Delta t}{2}A)y^k+\tfrac{\Delta t}{2}(g^k+g^{k+1}).
-\end{equation}
-\textbf{Algorithm for the wing.} At $t_k=k\Delta t$, the first $n$ entries of
-$y^k$ approximate $w(x_j,t_k)$ and the next $n$ approximate $w_t(x_j,t_k)$,
-$j=1,\ldots,n$. Model A uses $D=d$, $F=q_0$ and $y^0=0$.
-For B and C, set $D=d$ and $D=d+a$, respectively. Solve
-$Kw_{\rm eq}=aV\alpha\mathbf{1}$ once. Substituting $w=w_{\rm eq}+u$
-cancels the steady lift. March $(u,u_t)$ from zero with $F(t)=aU_g(t)$,
-then add $w_{\rm eq}$ back to the displacement history. This keeps roundoff
-in the equilibrium solve from exciting spurious vibrations.
+\]
+For model A we start with $y^0=0$, set $D=d$
+and apply $F=q_0$. For B and C we first solve $Kw_{\rm eq}=aV\alpha\mathbf{1}$.
+Substituting $w=w_{\rm eq}+u$ cancels the steady load. We can therefore
+advance the displacement from equilibrium $u$ and its velocity from zero
+with $F(t)=aU_g(t)$, using $D=d$ for B and $D=d+a$ for C. This prevents
+roundoff in the static solution from introducing oscillations.
 
-Set $r=[0\,;\,\mathbf{1}/m]$ so $g(t)=rF(t)$. With fixed $\Delta t$, solve
-\eqref{eq:trap} once using $I+\Delta t A/2$ and $\Delta t r$ as right sides to obtain
-$P$ and $b$, respectively. At each step evaluate the load at both endpoints,
-compute $y^{k+1}=Py^k+b[F(t_k)+F(t_{k+1})]/2$, and store the full state.
-Entry $n$ gives the tip displacement for A and the tip excursion for B and C.
-\subsection*{Accuracy, stability and cost}
-\textbf{Spatial error.} Following \cite[Lecture 15]{goza}, expand the neighboring samples about $x_j$.
-Odd powers cancel and the centered difference gives
+For each run we write $g(t)=rF(t)$, where $r$ has $n$ zeros followed by
+$n$ entries equal to $1/m$. Since $\Delta t$ is constant, we solve once
+with the matrix $I-\Delta t A/2$ and right sides
+$I+\Delta t A/2$ and $\Delta t r$ to obtain $P$ and $b$, respectively.
+At $t_k=k\Delta t$ we evaluate both endpoint loads and store
+$y^{k+1}=Py^k+b[F(t_k)+F(t_{k+1})]/2$. The first $n$ entries give the
+displacements and the next $n$ give the velocities. We record entry $n$
+as the tip deflection in A and add $(w_{\rm eq})_n$ to it in B and C.
+\subsection*{Truncation error}
+As in Lecture 15, we expand the neighboring values
+of a smooth function $u$ about $x_j$. The odd powers of $h$ cancel, giving
 \[
  D_2u=u''+\tfrac{h^2}{12}u^{(4)}+O(h^4).
 \]
@@ -176,112 +186,127 @@ $h^2[(EIw^{(4)})''+B^{(4)}]/12$ for smooth data. The two centered first
 derivatives used at the boundaries have error $h^2u'''/6+O(h^4)$, with
 $u=w$ at the root and $u=B$ at the tip.
 
-There is a subtlety at the ends. The eliminated equations divide boundary
-errors by powers of $h$, so an interior Taylor expansion alone cannot establish
-the global rate. To see how the static problem behaves, first solve $B''=q$
-backward from the tip. The tip row gives $B_{n-1}=h^2q_n/2$, within $O(h^3)$
-of the exact value by Taylor expansion. Each next row changes the discrete
-slope by $h q_j$, with local error $O(h^3)$ in that change. Summing over
-$L/h$ rows gives $O(h^2)$ slope error, and summing the slopes times $h$ gives
-$O(h^2)$ moment error. Repeat from the root for $w''=B/EI$ with
-$w_1=h^2B_0/(2EI_0)$. Positive stiffness bounded away from zero keeps the same
-order. We test the complete time-dependent problem separately.
+Eliminating the exterior points divides boundary errors by powers of $h$.
+To check how these errors accumulate, we solve the static equation $B''=q$
+from the tip toward the root.
+The last row gives
+$B_{n-1}=h^2q_n/2$, which differs from the Taylor expansion about the tip
+by $O(h^3)$. Each subsequent row changes the discrete slope by $hq_j$
+with error $O(h^3)$. Summing over $L/h$ rows gives $O(h^2)$ error in
+the slope. Summing the slopes multiplied by $h$ gives the same order
+for the moment. We obtain the same result for $w''=B/EI$ starting at
+the root with $w_1=h^2B_0/(2EI_0)$, since $EI$ stays positive and bounded
+away from zero. We will check the order for the time-dependent problem
+numerically.
 
-\textbf{Time error.} Insert the exact solution
-into the difference equation and divide by $\Delta t$ \cite[Lecture 11]{goza}. Taylor expansion gives
+Following Lecture 11, we substitute the exact solution
+into the trapezoidal update, divide by $\Delta t$ and expand about $t_k$. Thus
 \[
  \tau_k=\frac{y(t_{k+1})-y(t_k)}{\Delta t}
  -\frac{y'(t_k)+y'(t_{k+1})}{2}
  =\left(\tfrac16-\tfrac14\right)\Delta t^2 y'''(t_k)+O(\Delta t^3).
 \]
-Hence the one-step error is third order and the stable march is second order
-over a fixed time. We expect errors of size $O(h^2)+O(\Delta t^2)$ for smooth motion.
+The error in one step is therefore $O(\Delta t^3)$. Over a fixed time
+interval we expect a stable method to give a total error of
+$O(h^2)+O(\Delta t^2)$ for smooth solutions.
 
-\textbf{Absolute stability.} Apply \eqref{eq:trap} to
-$u'=\lambda u$ \cite[Lecture 12]{goza}. Write $z=\Delta t\lambda$ to leave $w$ for displacement.
-Then $u^{k+1}=R(z)u^k$ with $R=(1+z/2)/(1-z/2)$. The squared denominator
-magnitude minus the squared numerator magnitude is $-2\operatorname{Re}z$.
-Thus $|R|\le1$ on the left half-plane, with equality for undamped oscillations.
+\section{Stability and independent validation}\label{sec:correct}
+We apply the trapezoidal method to the test equation
+$u'=\lambda u$ from Lecture 12. With $z=\lambda\Delta t$ we obtain
+$u^{k+1}=R(z)u^k$, where $R(z)=(1+z/2)/(1-z/2)$. Since
+$|1-z/2|^2-|1+z/2|^2=-2\operatorname{Re}z$, we have $|R(z)|\le1$
+whenever $\operatorname{Re}z\le0$. For purely imaginary eigenvalues
+the amplitude remains constant.
 
-For the uniform beam, the largest undamped angular frequencies computed from
-$A$ are 2875, 11549 and 46247 rad/s at $n=20,40,80$. Doubling $n$ roughly
-quadruples the fastest frequency. At $n=40$, model C has maximum eigenvalue
-real part $-0.684$ s$^{-1}$. RK4's imaginary-axis limit $|z|\le2\sqrt2$
-would permit about 0.000245 s in the undamped case, versus our 0.005 s cap.
-That means about 4100 versus 200 steps per second.
+For $n=20,40,80$ the highest undamped angular frequencies of the uniform
+beam are 2875, 11549 and 46247 rad/s. Doubling $n$ roughly quadruples the
+highest frequency. At $n=40$ the largest real part in model C is
+$-0.684$ s$^{-1}$. Without damping, the RK4 limit $|z|\le2\sqrt2$
+requires about 4100 steps per second ($\Delta t\le0.000245$ s), compared
+with 200 for our trapezoidal step of 0.005 s.
 
-Our dense setup costs $O(n^3)$ once and each matrix-vector step $O(n^2)$.
-A direct stencil evaluation would cost $O(n)$ per RK stage. Step counts alone
-therefore cannot establish a runtime advantage.
+Our dense solve costs $O(n^3)$ once and each update costs $O(n^2)$.
+Since evaluating the differences directly costs $O(n)$ per RK4 stage,
+step counts alone cannot establish which method runs faster.
 
-\textbf{Why trapezoid over BDF2?} Both methods are second order and
-A-stable \cite[Lectures 13 and 21]{goza}. We chose trapezoid because
-$|R(i\omega\Delta t)|=1$ preserves undamped modal amplitudes, a useful
-baseline when measuring physical damping. BDF2 suppresses fast modes:
-substituting $u^k=\xi^k$ into its test equation gives
+As discussed in Lectures 13 and 21, BDF2 and the trapezoidal method are
+second order and stable throughout the left half-plane. We chose the
+trapezoidal method to measure physical damping since $|R(i\omega\Delta t)|=1$
+preserves undamped amplitudes.
+
+For BDF2, substituting $u^k=\xi^k$ into the test equation gives
 $(3-2z)\xi^2-4\xi+1=0$. For the fastest undamped mode at $n=40$ and
 $\Delta t=0.005$ s, $z\approx57.74i$ and the larger root magnitude is
-only 0.106. Such damping can suppress ringing after a sudden load.
-Trapezoid can retain that ringing and distort phase, so we check peak
-deflection and settling time under refinement and compare periodic
-amplitudes with a harmonic solution.
-\section{Correctness and numerical resolution}\label{sec:correct}
-\subsection*{Independent checks of equations and implementation}
-Use a unit beam with $L=m=EI_0=1$ and unit load. Integrating $B''=1$
-twice from the free end gives $B=(1-x)^2/2$. Dividing by stiffness and
-integrating twice from the clamped end gives the uniform and
-tapered profiles \cite[Lecture 19]{goza}
+0.106. BDF2 would quickly damp this oscillation. The trapezoidal method
+can retain high-frequency oscillations after a sudden load and still
+introduce phase error. We will therefore check the peak displacement
+and settling time as we refine the grid and time step.
+\subsection*{Comparison with exact solutions}
+For a unit load and $L=m=EI_0=1$, integrating $B''=1$ twice from the
+tip gives $B=(1-x)^2/2$. Integrating $w''=B/EI$ twice from the root
+gives the deflections for the uniform beam and the tapered spar with
+$EI=1-x/2$ from Lecture 19,
 \begin{align*}
  p(x)&=x^2(6-4x+x^2)/24,\\
  p_{1/2}(x)&=-x^3/6+x\ln2+(2-x)\ln(2-x)+x-2\ln2 .
 \end{align*}
-Their tip values are $1/8$ and $5/6-\ln 2$. The second case tests placement
-of the variable stiffness inside the derivatives.
+The corresponding tip deflections are $1/8$ and $5/6-\ln 2$. The tapered
+case checks whether we included the change in stiffness along the span.
 
-\textbf{Space study.} Prescribe the known motion $w=p(x)(1-\cos4t)$ with
-$d=0.4$. It starts from rest and meets all four end conditions. Because
-$p^{(4)}=1$, direct substitution gives the test load
+\section{Convergence and choice of grid and time step}
+To measure spatial error, we prescribed $w=p(x)(1-\cos4t)$ and $d=0.4$. This solution starts from rest
+and satisfies the four boundary conditions. Since $p^{(4)}=1$,
+substituting into the original beam equation gives the required load
 \[
  F(x,t)=1-\cos4t+p(x)(16\cos4t+1.6\sin4t).
 \]
-This tests the continuous equation independently of our difference matrix.
-Use 2048 steps to $t=1$. Doubling that count changes the finest spatial
-error from $1.267$ to $1.263$ times $10^{-5}$.
+We compared the numerical solution with this prescribed motion using
+2048 steps to $t=1$. Doubling the count changed the finest grid error
+from $1.267\times10^{-5}$ to $1.263\times10^{-5}$.
 
-\textbf{Time study.} Fix $n=32$ and release the undamped first mode $\phi$
-scaled to unit tip displacement. Since $K\phi=\omega^2\phi$, the exact
-solution of this grid's IVP is $\phi\cos(\omega t)$. Compare over one period.
-This isolates time error. The grid frequency itself approaches the uniform
-cantilever value from Section~\ref{sec:premise}. The clamped-free conditions give
-$1+\cos r\cosh r=0$ with first positive root $r=1.875104$.
-At $n=128$ we get 3.51583 versus 3.51602 rad/s.
+To measure time integration error, we fixed $n=32$ and released the beam without damping
+from its first mode $\phi$ with unit tip displacement and zero velocity.
+Since $K\phi=\omega^2\phi$ for unit mass per length, the exact solution
+of the discretized system is $\phi\cos(\omega t)$. We compared the solutions
+over one period.
 
-\begin{table}[H]\centering
-\caption{Maximum absolute static errors and dynamic errors. Left and right studies vary different resolutions. Orders use $\log_2(E_{\rm old}/E_{\rm new})$.}
+We also compared the computed frequency with the uniform cantilever
+frequency in Section~\ref{sec:parameters}. The clamped-free conditions give
+$1+\cos r\cosh r=0$ with first positive root $r=1.875104$. With 128
+intervals we obtained 3.51583 rad/s compared with 3.51602 rad/s analytically.
+The table gives maximum static and dynamic errors. We calculate the
+order as $\log_2(E_{\rm old}/E_{\rm new})$ for successive refinements.
+\begin{center}
 \begin{tabular}{rrrrrrrr}\toprule
 $n$&Uniform&Tapered&Space&Order&Steps&Time&Order\\\midrule
 \inputrows{../results/convergence_rows.tex}
 \bottomrule\end{tabular}
-\end{table}
-\plotfile{convergence}{Each point is the maximum over time of $\sqrt{h\sum_{j=1}^n e_j^2}$ for displacement error $e_j$. Fitting a line through all five points on each log-log plot gives slopes near $-2$. Doubling the interval or step count cuts error by about four.}
-\subsection*{Choosing the production grid and time step}
-The engineering questions depend on amplitudes, frequencies and decay times.
-We target changes below 1\% in these quantities under further refinement.
-For sinusoidal forcing we round the number of steps per cycle up to the next
-integer so $\Delta t\le0.005$ s and the gust cutoff falls on a grid point.
+\end{center}
+\begin{center}
+\includegraphics[width=.9\textwidth]{convergence.pdf}
+\end{center}
+\vspace{-8pt}
+\refstepcounter{figure}\label{fig:convergence}\textbf{Figure \thefigure.} Maximum displacement error over time, measured by $\sqrt{h\sum_{j=1}^n e_j^2}$, where $e_j$ is the error at node $j$. We vary $n$ on the left and steps per period on the right.
 
-We sweep from 0.20 to 1.40 Hz in 0.025 Hz increments and resample within
-0.030 Hz of the largest periodic amplitude at 0.002 Hz spacing. Each run
-includes at least 57.6 s before its final four cycles. This gives twelve
-decay times $2m/d$ for model B at $d=500$, the slowest case in the sweep.
-For each of the last four cycles we take half the peak-to-peak range, then
-average the four amplitudes. Their spread divided by their mean stays below
-0.0011\% across 395 runs. Total peak means the largest absolute tip position
-over the whole run, including startup.
+Both fitted slopes in Figure~\ref{fig:convergence} are near $-2$. Doubling
+either count reduces the error by a factor of about four, as predicted.
 
-\textbf{Independent check of periodic amplitude.}
-A repeatable cycle can still have the wrong amplitude. For $\omega=2\pi f$,
-substitute $u(t)=\operatorname{Im}(\hat u e^{i\omega t})$ into the grid equations:
+\subsection*{Choice of simulation parameters}
+We required changes below 1\% in amplitude, peak frequency and settling
+time under refinement. We used an integer number of steps per cycle with
+$\Delta t\le0.005$ s so the gust ended on a time step. We varied frequency
+from 0.20 to 1.40 Hz in 0.025 Hz increments, then used 0.002 Hz increments
+within 0.030 Hz of each peak.
+
+We allowed at least 57.6 s for transients to decay, equivalent to twelve
+decay times $2m/d$ for model B at $d=500$. We then averaged half the
+peak-to-peak range over the last four cycles. The spread in these four
+amplitudes was below 0.0011\% of their mean in all 395 runs. We measured
+maximum absolute tip deflection over the entire run, including startup.
+
+We also checked the periodic amplitudes independently of the time integrator.
+For $\omega=2\pi f$, substituting $u(t)=\operatorname{Im}(\hat u e^{i\omega t})$ into the
+discretized equations gives
 \[
   [K+(i\omega D-m\omega^2)I]\hat u=aU_0\mathbf{1}.
 \]
@@ -291,80 +316,85 @@ cases and five angle cases. The largest relative difference was 0.148\%
 same $K$, so this checks time integration and amplitude measurement.
 The manufactured solution separately checks spatial accuracy.
 
-\begin{table}[H]\centering
-\caption{One change per run near the measured peak. Amplitude and total peak are in meters at the local maximizing frequency. Settling time comes from a separate four-cycle gust at 1 Hz.}
+We varied one parameter at a time. Amplitude and maximum deflection
+refer to the peak frequency. We measured settling time after four cycles
+at 1 Hz.
+\begin{center}
 \begin{tabular}{crlrrrr}\toprule
-Model&$\beta$&Change&Amplitude&$f$ (Hz)&Peak&Settle (s)\\\midrule
+Model&$\beta$&Change&Amplitude (m)&$f$ (Hz)&Peak (m)&Settle (s)\\\midrule
 \inputrows{../results/refinement_rows.tex}
 \bottomrule\end{tabular}
-\end{table}
+\end{center}
 
-The base grid has 40 intervals. Coarse and fine use 20 and 80. Half step
-halves the time cap, fine sweep halves the local frequency increment, and
-longer adds at least 10 s before rounding to complete cycles. The local
-checks cover $\pm0.008$ Hz about the base peak.
+We tested 20, 40 and 80 intervals, halved the time step and frequency
+increment separately, and extended the run by at least 10 s. Each search
+covered $\pm0.008$ Hz about the original peak. Although 20 intervals met
+our tolerance, each peak shifted by 0.002 Hz. We used 40 intervals since
+the peak frequencies agreed with those for 80. Halving the time step
+barely changed the amplitudes. At $\beta=0.75$, refining the frequency
+increment moved the peak from 0.912 to 0.911 Hz, within one increment.
 
-Twenty intervals already meet the 1\% target on these comparisons, but move
-each reported peak by an entire 0.002 Hz increment. We retain 40 as the
-coarsest tested grid whose peak locations agree with the next grid at that
-spacing. The half-step check barely changes the amplitude. For the steepest
-taper, refining frequency spacing changes 0.912 to 0.911 Hz. We therefore
-interpret the peak location to within roughly one sweep increment.
+For the sudden 10 kN/m load we obtained a maximum deflection of 0.61453 m.
+Doubling the number of intervals gave 0.61417 m and halving the time step
+gave 0.61444 m. These differences measure the sensitivity to our numerical
+parameters. Uncertainty in the assumed wing properties remains.
+\section{Wing deflection and structural damping}\label{sec:load}
+We will compare two ways of increasing the load on the wing. In model A
+we suddenly apply a uniform load to the undeflected wing. In model C
+we vary the angle of attack and apply the same 1 Hz gust to each wing
+from its corresponding equilibrium position.
+\begin{center}
+\includegraphics[width=.87\textwidth]{loading.pdf}
+\end{center}
+\vspace{-8pt}
+\refstepcounter{figure}\label{fig:loading}\textbf{Figure \thefigure.} Left, maximum displacement in the first 10 s compared with equilibrium. Right, model C begins at its loaded equilibrium, with the same gust in every run.
 
-For the abrupt 10 kN/m load, the base peak is 0.61453 m. Grid refinement
-gives 0.61417 m and halving the step gives 0.61444 m. These checks address
-resolution for our chosen outputs. They cannot establish the accuracy of the
-assumed physical properties.
-\section{Results and physical interpretation}
-\subsection*{Load magnitude and angle of attack (questions 1 and 4)}
-A step load and a steady angle both set a load scale, but their initial
-conditions are different. Model A starts from rest with zero deflection.
-For a uniform beam, the static formula from Section~\ref{sec:correct} gives
-$w_s(L)=q_0L^4/(8EI_0)$. Immediately after the load is applied the wing
-accelerates. It reaches the static position with upward velocity, so the
-first excursion can exceed $w_s$.
+In Figure~\ref{fig:loading}, increasing $q_0$ from 5 to 10 kN/m doubles
+the maximum deflection from 0.3073 to 0.6145 m. For comparison, the
+static solution in Section~\ref{sec:correct} gives
+$w_s(L)=q_0L^4/(8EI_0)=0.3189$ m at 10 kN/m. The wing still has upward
+velocity when it reaches this position. It continues to bend until its
+velocity reaches zero. Since the equations are linear and the initial
+conditions are zero, doubling the load doubles the entire displacement
+history. The maximum remains \Ratio{} times the static value.
 
-\plotfile{loading}{Left, maximum displacement in the first 10 s compared with equilibrium. Right, model C begins at its loaded equilibrium, with the same gust in every run.}
-
-Doubling the load from 5 to 10 kN/m doubles the peak from 0.3073 to
-0.6145 m. The latter static deflection is 0.3189 m. The peak stays
-\Ratio{} times the static value throughout the sweep. The linear equations
-explain the constant ratio. Scaling the forcing scales every displacement
-and velocity from zero initial conditions by the same factor.
-
-For model C, write $w=w_s+u$, where $Kw_s=aV\alpha\mathbf{1}$ on the grid.
-Substitution cancels the constant load, leaving
+For model C we let $w=w_s+u$, where $Kw_s=aV\alpha\mathbf{1}$.
+Substituting into the equation of motion gives
 \[
  m\ddot u+(d+a)\dot u+Ku=aU_g(t)\mathbf{1},\qquad u(0)=\dot u(0)=0.
 \]
-There is no $\alpha$ in this equation. Each additional degree raises the
-mean tip position by 0.1588 m. From $0^\circ$ to $4^\circ$ the total peak
-increases from 0.0862 to 0.7215 m, while the periodic amplitude remains
-0.0862 m. Measuring only the largest position would suggest stronger
-vibration at higher incidence. Subtracting the mean shows exactly what
-changed.
+The angle of attack drops out of the equation for $u$. We therefore
+expect the same oscillation about each equilibrium position. In the
+right panel of Figure~\ref{fig:loading}, each additional degree increases
+the mean deflection by 0.1588 m. Increasing $\alpha$ from $0^\circ$ to
+$4^\circ$ increases the maximum deflection from 0.0862 to 0.7215 m,
+while the amplitude remains 0.0862 m.
 
-\subsection*{Measuring decay after a gust (question 2)}
-We apply four cycles of a 1 Hz gust, then set $U_g=0$ at $t=4$ s. Steady
-lift remains. We measure the maximum absolute distance from equilibrium
-over the run and use 2\% of that distance as the settling band. Settling
-time starts at cutoff and ends at the first sample after which all remaining
-samples stay inside the band. A crossing through equilibrium alone does
-not qualify. Using excursion as the scale also works at zero mean lift.
-\plotfile{damping}{Left, the gust stops at 4 s. Both wings have $d=500$ N s/m$^2$. The curves show the first 15 s of the 62 s record. Right, structural damping varies with aerodynamic feedback active.}
-\begin{table}[H]\centering
-\caption{Four-cycle gust experiment. Excursion is measured relative to equilibrium.}
+\subsection*{Oscillations after the gust}
+We will apply four cycles of a 1 Hz gust and set $U_g=0$ at $t=4$ s
+while maintaining the steady lift. We define the excursion as the largest
+absolute displacement from equilibrium during the simulation. We measure
+settling time from the end of the gust until the displacement first
+remains within 2\% of this excursion for the rest of the simulation.
+This definition also applies when the equilibrium deflection is zero.
+\begin{center}
+\includegraphics[width=.87\textwidth]{damping.pdf}
+\end{center}
+\vspace{-8pt}
+\refstepcounter{figure}\label{fig:damping}\textbf{Figure \thefigure.} Left, the gust stops at 4 s. Both wings have $d=500$ N s/m$^2$. The curves show the first 15 s of the 62 s record. Right, structural damping varies with aerodynamic feedback active.
+\begin{center}
 \begin{tabular}{crrr}\toprule
 Model&$d$ (N s/m$^2$)&Excursion (m)&Settling time (s)\\\midrule
 \inputrows{../results/decay_rows.tex}
 \bottomrule\end{tabular}
-\end{table}
-With feedback active, increasing $d$ from 100 to 2000 cuts the maximum
-excursion from 99.2 to 44.9 mm and the settling time from 7.49 to 2.69 s.
-At $d=500$, adding aerodynamic damping alone reduces settling time from
-18.365 to 5.555 s. During upward motion the wing loses lift. During
-downward motion it gains lift. In either case the velocity-dependent force
-opposes motion and removes energy.
+\end{center}
+Figure~\ref{fig:damping} compares models B and C at the same structural
+damping. At $d=500$ N s/m$^2$, including aerodynamic damping reduces the
+settling time from 18.365 to 5.555 s. As the wing moves upward the lift
+decreases, and as it moves downward the lift increases. The change in
+lift therefore opposes the motion in both directions. In model C,
+increasing $d$ from 100 to 2000 N s/m$^2$ reduces the excursion from
+99.2 to 44.9 mm and the settling time from 7.49 to 2.69 s.
 
 A simple check follows from the characteristic equation for a single bending
 mode, $m\lambda^2+D\lambda+m\omega^2=0$. For an oscillating mode the roots
@@ -374,89 +404,68 @@ is $(500+1140.625)/500=3.28$. The measured ratio is 3.31. The small difference
 is expected because we measure the last crossing of an oscillating signal
 and use the maximum over the entire burst to set the band.
 
-\subsection*{Gust frequency and resonance (question 3)}
-Periodic forcing near a natural frequency can add energy over many cycles.
-For the uniform wing, the first undamped frequency is 1.011 Hz on our grid.
-With structural damping alone the largest sampled amplitude occurs at
-1.010 Hz. Adding aerodynamic damping lowers the peak from 281.3 to 86.2 mm,
-a \Reduction\% reduction, and moves it slightly lower to 1.000 Hz.
-The corresponding total peaks are 0.599 and 0.404 m. These include the
-steady offset of about 0.318 m.
-\plotfile{frequency}{Dots mark the largest sampled amplitudes. The left panel isolates aerodynamic damping. The right panel expands the region around the first peak for four stiffness profiles.}
-\begin{table}[H]\centering
-\caption{Natural and peak-response frequencies in Hz. The last three columns give maximum periodic amplitude, largest total displacement across the sweep and amplitude at 1 Hz, all in meters.}
+\section{Gust frequency and spanwise stiffness}\label{sec:gust}
+We next varied the gust frequency while holding the gust velocity amplitude
+at 0.5 m/s. For the uniform beam we computed a first natural frequency
+of 1.011 Hz. Model B reached its largest amplitude at 1.010 Hz and
+model C at 1.000 Hz. Including aerodynamic damping reduced the largest
+amplitude from 281.3 to 86.2 mm, or \Reduction\%. Adding the steady
+deflection of approximately 0.318 m gives total peaks of 0.599 and
+0.404 m, respectively (Figure~\ref{fig:frequency}).
+\begin{center}
+\includegraphics[width=.92\textwidth]{frequency.pdf}
+\end{center}
+\vspace{-8pt}
+\refstepcounter{figure}\label{fig:frequency}\textbf{Figure \thefigure.}
+Effect of aerodynamic damping (left) and stiffness distribution (right).
+Dots mark the peak amplitudes at $f_{\rm peak}$ for each wing.
+\begin{center}
 \begin{tabular}{crrrrrr}\toprule
-Model&$\beta$&$f_1$&$f_{\rm peak}$&$A_{\rm max}$&$\max |w(L,t)|$&$A(1\,{\rm Hz})$\\\midrule
+Model&$\beta$&$f_1$ (Hz)&$f_{\rm peak}$ (Hz)&$A_{\rm max}$ (m)&$\max |w(L,t)|$ (m)&$A(1\,{\rm Hz})$ (m)\\\midrule
 \inputrows{../results/peaks_rows.tex}
 \bottomrule\end{tabular}
-\end{table}
-\subsection*{Spanwise stiffness (question 5)}
-At fixed root stiffness, increasing $\beta$ reduces the restoring moment for
-a given curvature. The first frequency falls from 1.011 to 0.924 Hz and
-the forced peak follows it. At $\beta=0.75$ the tip stiffness has fallen
-75\%, yet the first frequency falls only about 9\%. Most bending moment
-under a uniform load occurs near the clamped root, where the stiffness
-changes least.
+\end{center}
+\subsection*{Varying the stiffness along the span}
+We held the mass distribution and root stiffness fixed. Increasing
+$\beta$ from 0 to 0.75 reduced the tip stiffness by 75\%, but the first
+natural frequency $f_1$ decreased only 9\%, from 1.011 to 0.924 Hz.
+The stiffness changes least near the root, where the bending moment
+under a uniform load is largest.
 
-The answer depends on the comparison. Across all gust frequencies, peak
-periodic amplitude rises from 86.2 to 95.6 mm as the tip softens. At a
-fixed 1 Hz, amplitude falls to 72.9 mm because that gust now lies above
-the new resonance. At the same time the largest total displacement rises
-to 0.479 m. A smaller vibration at one frequency can coexist with a larger
-mean bend and a larger response at another frequency.
-
+Figure~\ref{fig:frequency} shows how the shift in resonance affects our
+comparison. At each wing's peak the amplitude increased from 86.2 to
+95.6 mm as the tip softened. At a fixed 1 Hz it decreased from 86.2 to
+72.9 mm. The maximum total deflection over the sweep increased from
+0.404 to 0.479 m.
 \section{Answers to the project questions}
 \begin{enumerate}
-\setlength{\itemsep}{0pt}
-\setlength{\parskip}{0pt}
-\item Doubling the step load doubles the maximum displacement. The peak is \Ratio{} times the static deflection.
-\item Increasing structural damping from 100 to 2000 N s/m$^2$ reduces the excursion from 99.2 to 44.9 mm and settling time from 7.49 to 2.69 s.
-\item The uniform wing peaks near 1 Hz. Aerodynamic damping reduces the peak periodic amplitude by \Reduction\%.
-\item Each degree of incidence adds 0.1588 m to the mean while the gust amplitude stays at 0.0862 m.
-\item Softening the tip shifts the coupled peak from 1.000 to 0.912 Hz. The peak amplitude rises, but the response at 1 Hz falls.
+\item \textbf{Applied load.} Doubling the load doubles the maximum deflection. For a sudden load the maximum is \Ratio{} times the static deflection (Section~\ref{sec:load}, Figure~\ref{fig:loading}).
+\item \textbf{Structural damping.} Increasing $d$ from 100 to 2000 N s/m$^2$ reduces the excursion from 99.2 to 44.9 mm and the settling time from 7.49 to 2.69 s (Section~\ref{sec:load}, Figure~\ref{fig:damping}).
+\item \textbf{Gust frequency.} The uniform wing peaks near its first natural frequency of 1.011 Hz. Aerodynamic damping reduces the peak amplitude by \Reduction\% (Section~\ref{sec:gust}, Figure~\ref{fig:frequency}).
+\item \textbf{Angle of attack.} Each additional degree raises the mean deflection by 0.1588 m. The amplitude about that mean remains 0.0862 m (Section~\ref{sec:load}, Figure~\ref{fig:loading}).
+\item \textbf{Spanwise stiffness.} Reducing the tip stiffness shifts the peak from 1.000 to 0.912 Hz. The 1 Hz gust now lies above resonance and produces less vibration (Section~\ref{sec:gust}, Figure~\ref{fig:frequency}).
 \end{enumerate}
 \subsection*{Limits of these answers}
-The largest displacement across our
-tests is 2.41\% of span or less, the largest sampled slope is below 0.033,
-and $|U_g-w_t|/V<0.0052$ in the aerodynamic runs. Our upper frequency
-keeps reduced frequency $\pi fc/V$ below 0.089. This motivates limiting
-the sweep to the first peak. The quasi-steady model ignores wake delay,
-compressibility effects at cruise, twist, spanwise gust variation, engines
-and fuel redistribution. It cannot predict flutter or certified 787 loads.
+The largest displacement was less than 2.41\% of the half-span and the
+largest computed slope was below 0.033. In the aerodynamic cases we found
+$|U_g-w_t|/V<0.0052$, consistent with the small-angle approximation.
+We limited the frequency range to the first resonance to keep the reduced
+frequency $\pi fc/V$ below 0.089. We neglected wake delay, compressibility
+at cruise, twist, spanwise gust variation, engines and fuel redistribution.
+Our results apply to the assumed beam and loading conditions. They cannot
+predict flutter or the actual loads on a Boeing 787.
 \section{Reproducibility and contributions}
-\textbf{Repository.} \url{https://github.com/polardiome/ae370_group_project_2}.
-From the repository root, use Python 3.12 or newer and Tectonic:
-\begin{verbatim}
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
-python wing_project.py
-tectonic report/main.tex
-\end{verbatim}
-Without Tectonic, run \texttt{latexmk -pdf main.tex} inside \texttt{report/}.
-
-{\raggedright
-\texttt{wing\_model.py} builds the operators and physical loads.
-\texttt{integrators.py} advances the solution. \texttt{verification.py}
-contains the independent checks, and \texttt{studies.py} defines the
-experiments. \texttt{wing\_project.py} runs all cases and calls
-\texttt{figures.py} to produce the plots, tables and scalar inputs used
-in this report. The CSV files and \texttt{metrics.json} record the
-measurements. The compressed baseline includes the full displacement
-and velocity histories, and a second archive stores the decay curves.
-All 21 tests passed. They cover the solver, analytical benchmarks, gust
-response, settling times, invalid inputs and preservation of prior results
-when generation fails. Before exporting, the program checks convergence
-orders, stability, cycle variation, harmonic amplitudes and refinement errors.\par}
+Our code, tests, results and figures are available at
+\url{https://github.com/polardiome/ae370_group_project_2}.
+With NumPy and Matplotlib installed, running \texttt{python wing\_project.py}
+reproduces the calculations, tables and figures. To rebuild the PDF,
+compile \texttt{main.tex} in the \texttt{report/} directory with LaTeX.
 
 \input{contributions.tex}
 \section*{Acknowledgments}
-\textbf{Generative AI.}
-The group supplied the wing topic, research
-questions and initial model described in the README. OpenAI ChatGPT helped
-review the lecture material and prior project, research aircraft reference
-data, select illustrative inputs, develop the derivations, implement and
-test the solver, run the experiments, generate figures and tables, interpret
-the results and draft the report.
+OpenAI ChatGPT assisted with interpreting the supplied materials, planning the
+experiments, implementing and checking the code, producing figures, and
+drafting and compiling this report.
 
 \small
 \begin{thebibliography}{9}
@@ -466,7 +475,6 @@ the results and draft the report.
 Model 787-8 general dimensions and long-range cruise, pp. 20 and 36 of PDF.
 \bibitem{nasa} NASA Glenn Research Center,
 \href{https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/earth-atmosphere-equation-metric/}{\emph{Earth Atmosphere Equation, Metric}}, lower stratosphere model.
-\bibitem{goza} Andres Goza, \emph{AE 370: Aerospace Numerical Methods},
-University of Illinois Urbana-Champaign, Fall 2026. Lecture slides 10--15, 19 and 21.
+
 \end{thebibliography}
 \end{document}
