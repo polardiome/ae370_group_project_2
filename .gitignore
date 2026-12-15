@@ -231,3 +231,6 @@ report/*.out
 
 # Trial study output from the README
 /run-results/
+report/*.log
+report/*.fls
+report/*.fdb_latexmk

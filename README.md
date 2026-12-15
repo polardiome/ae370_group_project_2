@@ -18,9 +18,22 @@ On Windows, create the environment with `py -m venv .venv` and activate it in Po
 
 - Use `python wing_project.py` to refresh [results](results/) for the report. The script stages the measurements and plots in a temporary directory. It replaces individual output files only after all experiments, validation and plotting succeed.
 - Use `python figures.py` to redraw the figures and LaTeX inputs from the existing `results/metrics.json` and `results/decay.npz`.
-- To rebuild the report with Tectonic installed, run `tectonic report/main.tex` from the repository root. The report reads `results/` even if you used a separate directory for a trial run. The report describes the 21-test suite and the harmonic response check across 400 cases.
+- To rebuild the report with Tectonic installed, run `tectonic report/main.tex` from the repository root. With a TeX Live or MacTeX install instead, run `latexmk -pdf main.tex` inside `report/`. The report reads `results/` even if you used a separate directory for a trial run. The report describes the 21-test suite and the harmonic response check across 400 cases.
 
 The [experiment definitions](studies.py) use 40 spatial intervals and a maximum step of 0.005 s. Gust runs shorten the step to fit whole cycles, with at least four samples per cycle. This minimum prevents sampling only zero crossings. Check convergence when changing the time step or frequency range.
+
+### Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| [`wing_model.py`](wing_model.py) | Beam and flight parameters, the finite-difference stiffness operator and natural modes |
+| [`integrators.py`](integrators.py) | Trapezoidal time marching (the numerical method) |
+| [`verification.py`](verification.py) | Analytical, manufactured-solution and free-vibration convergence checks |
+| [`studies.py`](studies.py) | Experiment definitions for the five research questions |
+| [`wing_project.py`](wing_project.py) | Runs every study, validates the results and writes `results/` |
+| [`figures.py`](figures.py) | Plots, LaTeX table rows and report values from the recorded results |
+| [`tests/`](tests/) | Unit tests for the solver, physics and robustness |
+| [`report/`](report/) | LaTeX source and the compiled [report PDF](report/main.pdf) |
 
 ### Reading the output
 
@@ -253,9 +266,9 @@ $$
 
 We vary $d_0$ while holding the aerodynamic and stiffness parameters constant. We stop a 1 Hz gust after four cycles and keep the steady lift in place.
 
-**Structural damping** takes values of 100, 500, 1000 and 2000 $\mathrm{N\,s/m^2}$ in model C.
+**Parameter to vary:** $d_0$ = 100, 500, 1000 and 2000 $\mathrm{N\,s/m^2}$ in model C.
 
-We measure the largest absolute departure from equilibrium over the whole run. Settling time runs from gust cutoff to the first sample after which all remaining offsets stay within 2% of that maximum departure.
+**Quantities to measure:** The largest absolute departure from equilibrium over the whole run, and the settling time. Settling time runs from gust cutoff to the first sample after which all remaining offsets stay within 2% of that maximum departure.
 
 ### Question 3: How does the frequency of gusts influence wing resonance and maximum deflection?
 
@@ -275,7 +288,7 @@ This provides a reference frequency for choosing a gust-frequency sweep. For the
 
 **Parameter to vary:** $f$ from 0.20 to 1.40 Hz at 0.025 Hz spacing, with a local sweep at 0.002 Hz spacing around the largest response.
 
-We average the half peak-to-peak ranges of the last four complete cycles to obtain the periodic amplitude. We also record the largest absolute tip displacement over the entire run and identify the frequency with the largest periodic amplitude.
+**Quantities to measure:** Periodic amplitude (the average half peak-to-peak range of the last four complete cycles), the largest absolute tip displacement over the entire run, and the frequency with the largest periodic amplitude.
 
 ### Question 4: How does the angle of attack affect the response of the wing structure?
 
@@ -308,7 +321,7 @@ $$
 
 for the chosen linear profile. The spatial derivatives of stiffness must not be omitted when $\beta\neq0$.
 
-The taper $\beta$ takes values $0$, $0.25$, $0.50$, and $0.75$.
+**Parameter to vary:** $\beta$ = 0, 0.25, 0.50 and 0.75.
 
 **Quantities to measure:** Maximum tip deflection, natural frequency, and peak forced-response amplitude.
 
@@ -357,6 +370,8 @@ where $\mathbf M$ is the mass matrix, $\mathbf D_{\mathrm{eff}}$ is the effectiv
 ## The Numerical Method
 
 We use centered finite differences in space and the implicit trapezoidal rule in time. The fourth-order bending operator makes explicit time-step limits increasingly restrictive as the grid is refined. For a fixed step, [the integrator](integrators.py) uses one NumPy linear solve to prepare the state transition and forcing response. Each subsequent step applies these to the current state and the average of the endpoint loads.
+
+We compare three models:
 
 1. **Model A — Structural baseline:** Prescribed uniform loading with no aerodynamic feedback. Validate against the analytical uniform-beam deflection profile.
 2. **Model B — Prescribed aerodynamic loading:** Steady angle-of-attack and gust loading without the velocity-dependent aerodynamic damping term.
