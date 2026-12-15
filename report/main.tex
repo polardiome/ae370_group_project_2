@@ -42,8 +42,10 @@ We study five questions with matched simulations of the same cantilever wing.
 A single displacement cannot describe how a flexible span bends. Motion at each
 position depends on its neighbors, the root restraint and the free end. It also
 depends on the starting shape and velocity. Static solutions give useful checks,
-but do not give the transient peaks or settling times. A grid lets us study these
-quantities with the same equations as stiffness and forcing change.
+but do not give transient peaks or settling times. Taper changes the mode shapes
+and frequencies, so the uniform beam modes no longer solve the eigenproblem.
+We discretize the span to compute these changes and follow the motion through
+gust onset and cutoff on the same grid.
 \subsection*{From aerodynamic lift to a beam equation}
 Let $w(x,t)$ be upward displacement, $0\le x\le L$, and $B=EI(x)w_{xx}$
 the bending moment in our sign convention. The Euler--Bernoulli balance per
@@ -140,14 +142,17 @@ times the average endpoint derivative. Collecting unknowns gives
 \textbf{Algorithm for the wing.} At $t_k=k\Delta t$, the first $n$ entries of
 $y^k$ approximate $w(x_j,t_k)$ and the next $n$ approximate $w_t(x_j,t_k)$,
 $j=1,\ldots,n$. Model A uses $D=d$, $F=q_0$ and $y^0=0$.
-For B and C use $F(t)=a[V\alpha+U_g(t)]$, with $D=d$ for B and $D=d+a$
-for C. Start both with $Kw^0=aV\alpha\mathbf{1}$ and $v^0=0$.
+For B and C, set $D=d$ and $D=d+a$, respectively. Solve
+$Kw_{\rm eq}=aV\alpha\mathbf{1}$ once. Substituting $w=w_{\rm eq}+u$
+cancels the steady lift. March $(u,u_t)$ from zero with $F(t)=aU_g(t)$,
+then add $w_{\rm eq}$ back to the displacement history. This keeps roundoff
+in the equilibrium solve from exciting spurious vibrations.
 
 Set $r=[0\,;\,\mathbf{1}/m]$ so $g(t)=rF(t)$. With fixed $\Delta t$, solve
 (2) once using $I+\Delta t A/2$ and $\Delta t r$ as right sides to obtain
 $P$ and $b$, respectively. At each step evaluate the load at both endpoints,
-compute $y^{k+1}=Py^k+b[F(t_k)+F(t_{k+1})]/2$, and record entry $n$,
-the tip deflection $w_n^{k+1}$. Repeat to the final time.
+compute $y^{k+1}=Py^k+b[F(t_k)+F(t_{k+1})]/2$, and store the full state.
+Entry $n$ gives the tip displacement for A and the tip excursion for B and C.
 \subsection*{Accuracy, stability and cost}
 \textbf{Spatial error.} Expand the two neighboring samples about $x_j$ using a Taylor series.
 Odd powers cancel and the centered difference gives
@@ -249,6 +254,18 @@ For each of the last four cycles we take half the peak-to-peak range, then
 average the four amplitudes. Their spread divided by their mean stays below
 0.0011\% across 395 runs. Total peak means the largest absolute tip position
 over the whole run, including startup.
+
+\textbf{Independent check of periodic amplitude.}
+A repeatable cycle can still have the wrong amplitude. For $\omega=2\pi f$,
+substitute $u(t)=\operatorname{Im}(\hat u e^{i\omega t})$ into the grid equations:
+\[
+  [K+(i\omega D-m\omega^2)I]\hat u=aU_0\mathbf{1}.
+\]
+We compared the measured amplitude with $|\hat u_n|$ for all 395 sweep
+cases and five angle cases. The largest relative difference was 0.148\%
+(model B at 1.05 Hz), below our 1\% tolerance. Both calculations use the
+same $K$, so this checks time integration and amplitude measurement.
+The manufactured solution separately checks spatial accuracy.
 
 \begin{table}[H]\centering
 \caption{One change per run near the measured peak. Amplitude and total peak are in meters at the local maximizing frequency. Settling time comes from a separate four-cycle gust at 1 Hz.}
@@ -382,12 +399,12 @@ keeps reduced frequency $\pi fc/V$ below 0.089. This motivates limiting
 the sweep to the first peak. The quasi-steady model ignores wake delay,
 compressibility effects at cruise, twist, spanwise gust variation, engines
 and fuel redistribution. It cannot predict flutter or certified 787 loads.
+\clearpage
 \section{Reproducibility and contributions}
 \textbf{Repository.} \url{https://github.com/polardiome/ae370_group_project_2}.
-The accompanying local source package contains the version used here.
-Run the following from the project directory in a Python environment with
-the dependencies in \texttt{requirements.txt}.
+From the repository root, use Python 3.12 or newer and Tectonic:
 \begin{verbatim}
+python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 python wing_project.py
 tectonic report/main.tex
@@ -401,11 +418,14 @@ experiments. \texttt{wing\_project.py} runs all cases and calls
 in this report. The CSV files and \texttt{metrics.json} record the
 measurements. The compressed baseline includes the full displacement
 and velocity histories, and a second archive stores the decay curves.
-The nine unit tests cover the time update, the analytical profiles,
-dynamic convergence, free vibration, boundary rows and physical scaling.
+All 21 tests passed. They cover the solver, analytical benchmarks, gust
+response, settling times, invalid inputs and preservation of prior results
+when generation fails. Before exporting, the program checks convergence
+orders, stability, cycle variation, harmonic amplitudes and refinement errors.
 
 \input{contributions.tex}
-\section*{Generative AI}
+\section*{Acknowledgments}
+\textbf{Generative AI.}
 The group supplied the wing topic, research
 questions and initial model described in the README. OpenAI ChatGPT helped
 review the lecture material and prior project, research aircraft reference

@@ -18,7 +18,7 @@ On Windows, create the environment with `py -m venv .venv` and activate it in Po
 
 - Use `python wing_project.py` to refresh [results](results/) for the report. The script stages the measurements and plots in a temporary directory. It replaces individual output files only after all experiments, validation and plotting succeed.
 - Use `python figures.py` to redraw the figures and LaTeX inputs from the existing `results/metrics.json` and `results/decay.npz`.
-- To rebuild the report with Tectonic installed, run `tectonic report/main.tex` from the repository root. The report reads `results/` even if you used a separate directory for a trial run. The prose describes the original experiment and its nine tests. The current test suite includes additional regression checks.
+- To rebuild the report with Tectonic installed, run `tectonic report/main.tex` from the repository root. The report reads `results/` even if you used a separate directory for a trial run. The report describes the 21-test suite and the harmonic response check across 400 cases.
 
 The [experiment definitions](studies.py) use 40 spatial intervals and a maximum step of 0.005 s. Gust runs shorten the step to fit whole cycles, with at least four samples per cycle. This minimum prevents sampling only zero crossings. Check convergence when changing the time step or frequency range.
 
