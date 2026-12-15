@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
+@plt.rc_context()
 def export(out, data):
     colors = ['#154a77', '#bd4824', '#007967', '#754493', '#976209']
     plt.rcParams.update({'font.size':10, 'axes.grid':True, 'grid.alpha':.22,
@@ -16,9 +17,11 @@ def export(out, data):
                          'figure.constrained_layout.use':True})
 
     def save(fig, name):
-        for ext in ('pdf','png'):
-            fig.savefig(out/(name+'.'+ext), dpi=180)
-        plt.close(fig)
+        try:
+            fig.savefig(out/(name+'.pdf'), metadata={'CreationDate': None})
+            fig.savefig(out/(name+'.png'), dpi=180)
+        finally:
+            plt.close(fig)
 
     def series(key, field):
         return np.array([row[field] for row in data[key]])
@@ -68,11 +71,11 @@ def export(out, data):
     b.legend()
     save(fig,'loading')
 
-    traces = np.load(out/'decay.npz')
     fig,(a,b) = plt.subplots(1,2,figsize=(9,3.1))
-    t = traces['t']
-    for label in ('B','C'):
-        a.plot(t,traces[label+'500']*1000,label='Model '+label,lw=1.3)
+    with np.load(out/'decay.npz') as traces:
+        t = traces['t']
+        for label in ('B','C'):
+            a.plot(t,traces[label+'500']*1000,label='Model '+label,lw=1.3)
     a.axvline(4,color='0.4',ls=':',label='Gust ends')
     a.set(xlim=(0,15),xlabel='Time (s)',ylabel='Tip offset (mm)',title='Same structural damping')
     a.legend()

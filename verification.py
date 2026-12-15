@@ -1,11 +1,31 @@
 """Independent reference problems and measured orders."""
+from numbers import Integral
+
 import numpy as np
 from wing_model import Beam, static_profile, tapered_profile
 from integrators import march
 
 
+def harmonic_tip(beam, n, frequency, load_amplitude):
+    """Continuous-time periodic tip amplitude for the discretized beam.
+
+    Substituting w = Re(u exp(i omega t)) turns the forced beam equation
+    into a complex linear solve, independent of the trapezoidal march.
+    """
+    omega = 2*np.pi*frequency
+    shift = 1j*omega*beam.damping - omega**2*beam.mass
+    dynamic = beam.stiffness(n) + shift*np.eye(n)
+    return abs(np.linalg.solve(dynamic, np.full(n, load_amplitude))[-1])
+
+
+def _check_steps(steps):
+    if not isinstance(steps, Integral) or isinstance(steps, bool) or steps <= 0:
+        raise ValueError("steps must be a positive integer")
+
+
 def manufactured(n, steps):
     # w = p(x)*(1-cos(4t)), p'''' = 1 on [0,1], m=EI=1, d=0.4.
+    _check_steps(steps)
     beam = Beam(1, 1, 1, .4)
     p = static_profile(beam.grid(n), 1, 1, 1)
     t = np.linspace(0, 1, steps+1)
@@ -21,6 +41,7 @@ def manufactured(n, steps):
 
 def temporal(n, steps):
     # Exact solution of the spatial IVP for an undamped first mode.
+    _check_steps(steps)
     beam = Beam(1, 1, 1, 0)
     freq, modes = beam.modes(n)
     initial = modes[:, 0]/modes[-1, 0]

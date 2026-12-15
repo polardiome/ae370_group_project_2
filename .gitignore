@@ -228,3 +228,6 @@ __marimo__/
 report/*.aux
 report/*.out
 .DS_Store
+
+# Trial study output from the README
+/run-results/

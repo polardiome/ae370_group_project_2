@@ -1,31 +1,38 @@
 """Regenerate all measurements and report inputs."""
+import argparse
 import csv
 import json
 from dataclasses import asdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import numpy as np
 from studies import AIR, BASE, N, DT, TAPERS, model, gust_run, sweep, step_load
-from verification import checks, manufactured, temporal
+from verification import checks, harmonic_tip, manufactured, temporal
 
 OUT = Path(__file__).resolve().parent/'results'
 
 
-def calculate():
+def calculate(out=None):
+    """Return measurements and optionally write histories to a staging directory."""
     data = dict(convergence=checks(), loads=[step_load(q) for q in (2500, 5000, 7500, 10000)],
                 angles=[], decay=[], frequencies=[], peaks=[], refinement=[], stability=[])
     traces = {}
     for a in (0, 1, 2, 3, 4):
         history = {}
         data['angles'].append(gust_run('C', 1., angle=a, archive=history, measure_limits=True))
-        if a == 2:
-            np.savez_compressed(OUT/'baseline.npz', **history)
+        if a == 2 and out is not None:
+            np.savez_compressed(out/'baseline.npz', **history)
     for label, d in [('B', 500), ('C', 100), ('C', 500), ('C', 1000), ('C', 2000)]:
         history = {}
         data['decay'].append(gust_run(label, 1., damping=d, burst=True,
                                       archive=history, measure_limits=True))
+        if 't' in traces and not np.array_equal(traces['t'], history['t']):
+            raise ValueError("Decay traces must share the same time grid")
         traces[label+str(d)] = history['state'][:, N-1]-history['equilibrium'][-1]
         traces['t'] = history['t']
-    np.savez_compressed(OUT/'decay.npz', **traces)
+    if out is not None:
+        np.savez_compressed(out/'decay.npz', **traces)
     for label, beta in [('B', 0.)]+[('C', b) for b in TAPERS]:
         print('Sweep', label, beta, flush=True)
         rows, peak = sweep(label, beta)
@@ -60,34 +67,62 @@ def validate(data):
     """Fail before export if an accuracy or measurement check is lost."""
     last = data['convergence'][-1]
     for key in ('space_order', 'time_order'):
-        assert abs(last[key]-2) < .1, last
-    for row in data['frequencies']:
-        assert row['cycle_change'] < .001, row
+        if not abs(last[key]-2) < .1:
+            raise ValueError(f"Expected second-order convergence for {key}, got {last[key]}")
+    for row in data['frequencies'] + data['angles']:
+        if not 0 <= row['cycle_change'] < .001:
+            raise ValueError(f"Periodic amplitude has not converged: {row}")
+        beam = model(row['model'], row['beta'], row['damping'])
+        exact = harmonic_tip(beam, N, row['f'], AIR.feedback*AIR.gust)
+        if not np.isclose(row['amplitude'], exact, rtol=.01, atol=0):
+            raise ValueError(f"Amplitude differs from harmonic solution {exact} by over 1%: {row}")
+    for row in data['decay'] + data['refinement']:
+        if row['settling'] is None or not np.isfinite(row['settling']) or row['settling'] < 0:
+            raise ValueError(f"Settling time was not resolved: {row}")
+
+    bases = {(r['model'], r['beta']): r for r in data['refinement'] if r['study'] == 'base'}
     for row in data['refinement']:
-        if row['study'] == 'base':
-            base = row
-        else:
-            for key in ('amplitude', 'f', 'peak', 'settling', 'step_peak'):
-                assert abs(row[key]/base[key]-1) < .01, row
+        base = bases.get((row['model'], row['beta']))
+        if base is None:
+            raise ValueError(f"Missing refinement baseline: {row}")
+        for key in ('amplitude', 'f', 'peak', 'settling', 'step_peak'):
+            if not base[key] > 0 or not abs(row[key]/base[key]-1) < .01:
+                raise ValueError(f"Invalid baseline or refinement change >= 1% for {key}: {row}")
     for row in data['stability']:
-        assert row['trap'] < 1+1e-9, row
+        if not 0 <= row['trap'] < 1+1e-9:
+            raise ValueError(f"Unstable trapezoidal update: {row}")
 
 
-def main():
-    OUT.mkdir(exist_ok=True)
-    data = calculate()
+def _generate(out):
+    data = calculate(out)
     validate(data)
     for name, rows in data.items():
-        with (OUT/(name+'.csv')).open('w', newline='') as handle:
+        with (out/(name+'.csv')).open('w', newline='', encoding='utf-8') as handle:
             writer = csv.DictWriter(handle, fieldnames=rows[0])
             writer.writeheader()
             writer.writerows(rows)
     data['settings'] = dict(beam=asdict(BASE), air=asdict(AIR), n=N, dt_max=DT,
                             finer_time=manufactured(128,4096), finer_space=temporal(64,512))
-    (OUT/'metrics.json').write_text(json.dumps(data, indent=2, allow_nan=False)+'\n')
+    (out/'metrics.json').write_text(json.dumps(data, indent=2, allow_nan=False)+'\n', encoding='utf-8')
     from figures import export
-    export(OUT, data)
+    export(out, data)
+
+
+def main(out=None):
+    """Finish all calculations, checks and plots before replacing any previous files."""
+    out = OUT if out is None else Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out) as temp:
+        staged = Path(temp)
+        _generate(staged)
+        for path in staged.iterdir():
+            if (out/path.name).is_dir():
+                raise IsADirectoryError(out/path.name)
+        for path in staged.iterdir():
+            path.replace(out/path.name)
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out', type=Path, default=OUT, help="Output directory (default: results)")
+    main(parser.parse_args().out)
