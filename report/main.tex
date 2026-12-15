@@ -95,9 +95,18 @@ $U_0,f$ & 0.5 m/s, 1 Hz & 0.20 to 1.40 Hz\\
 $q_0$ (A) & 10 kN/m & 2.5 to 10 kN/m\\\bottomrule
 \end{tabular}
 \end{center}
-These choices give $a=1140.625$ N s/m$^2$ and steady lift near 10 kN/m at
-$2^\circ$. The loads represent controlled bending experiments. We do not impose
-whole-aircraft trim or infer actual 787 structural properties.
+At $2^\circ$, steady lift is close to the 10 kN/m step load. For the uniform
+beam, $EI_0$ limits static tip deflection under that load to
+$q_0L^4/(8EI_0)=0.319$ m, about 1.1\% of the half-span. With this stiffness,
+placing the first natural frequency near 1 Hz lets us sample both sides
+of the peak. Setting $\omega_1=1.875104^2\sqrt{EI_0/m}/L^2$ to $2\pi$ rad/s
+gives $m\approx1227$ kg/m. The rounded 1200 kg/m gives 1.011 Hz.
+
+The structural damping ratio $\zeta_1=d/(2m\omega_1)$ spans 0.66\% to
+13.1\% (3.28\% at baseline). The range brackets the aerodynamic contribution
+$a=1140.625$ N s/m$^2$, so either damping source can dominate.
+These controlled loads and parameters do not establish whole-aircraft trim
+or actual 787 structural properties.
 \section{Numerical method and its properties}
 \subsection*{Derivation and algorithm}
 We follow the method of lines \cite[Lecture 21]{goza}, discretizing space first.
@@ -241,8 +250,9 @@ error from $1.267$ to $1.263$ times $10^{-5}$.
 scaled to unit tip displacement. Since $K\phi=\omega^2\phi$, the exact
 solution of this grid's IVP is $\phi\cos(\omega t)$. Compare over one period.
 This isolates time error. The grid frequency itself approaches the uniform
-cantilever value $\omega_1=1.875104^2\sqrt{EI_0/m}/L^2$ from the project
-statement of the model. At $n=128$ we get 3.51583 versus 3.51602 rad/s.
+cantilever value from Section 1. The clamped-free conditions give
+$1+\cos r\cosh r=0$ with first positive root $r=1.875104$.
+At $n=128$ we get 3.51583 versus 3.51602 rad/s.
 
 \begin{table}[H]\centering
 \caption{Maximum absolute static errors and dynamic errors. Left and right studies vary different resolutions. Orders use $\log_2(E_{\rm old}/E_{\rm new})$.}
