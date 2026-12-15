@@ -201,8 +201,19 @@ That means about 4100 versus 200 steps per second.
 
 Our dense setup costs $O(n^3)$ once and each matrix-vector step $O(n^2)$.
 A direct stencil evaluation would cost $O(n)$ per RK stage. Step counts alone
-therefore cannot establish a runtime advantage. Trapezoid can also leave fast
-modes weakly damped or shift their phase \cite[Lectures 13 and 21]{goza}. We check the outputs under refinement.
+therefore cannot establish a runtime advantage.
+
+\textbf{Why trapezoid over BDF2?} Both methods are second order and
+A-stable \cite[Lectures 13 and 21]{goza}. We chose trapezoid because
+$|R(i\omega\Delta t)|=1$ preserves undamped modal amplitudes, a useful
+baseline when measuring physical damping. BDF2 suppresses fast modes:
+substituting $u^k=\xi^k$ into its test equation gives
+$(3-2z)\xi^2-4\xi+1=0$. For the fastest undamped mode at $n=40$ and
+$\Delta t=0.005$ s, $z\approx57.74i$ and the larger root magnitude is
+only 0.106. Such damping can suppress ringing after a sudden load.
+Trapezoid can retain that ringing and distort phase, so we check peak
+deflection and settling time under refinement and compare periodic
+amplitudes with a harmonic solution.
 \section{Correctness and numerical resolution}
 \subsection*{Independent checks of equations and implementation}
 Use a unit beam with $L=m=EI_0=1$ and unit load. Integrating $B''=1$
