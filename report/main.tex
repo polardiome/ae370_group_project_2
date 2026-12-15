@@ -100,10 +100,11 @@ $2^\circ$. The loads represent controlled bending experiments. We do not impose
 whole-aircraft trim or infer actual 787 structural properties.
 \section{Numerical method and its properties}
 \subsection*{Derivation and algorithm}
-First, discretize space while time remains continuous.
+We follow the method of lines \cite[Lecture 21]{goza}, discretizing space first.
 Let $h=L/n$, $x_j=jh$, and $w_j(t)\approx w(x_j,t)$. Fit a local quadratic
 $P(s)=w_j+bs+cs^2$ through $s=-h,0,h$. Adding the two neighboring values
-cancels $b$ and gives $2c=(w_{j-1}-2w_j+w_{j+1})/h^2$. Apply this rule twice,
+cancels $b$ and gives $2c=(w_{j-1}-2w_j+w_{j+1})/h^2$. Apply this finite
+difference rule \cite[Lecture 14]{goza} twice,
 \[
  B_j=EI_j\frac{w_{j-1}-2w_j+w_{j+1}}{h^2},\qquad
  (Kw)_j=\frac{B_{j-1}-2B_j+B_{j+1}}{h^2}.
@@ -133,7 +134,7 @@ damping per length and $F(t)$ the prescribed load, the stacked state obeys
 \]
 Here $\mathbf{1}$ places the same forcing at every free node. Integrate $y'$
 from $t_k$ to $t_{k+1}$ and replace the right side by its straight-line
-interpolant between endpoints. The area of that trapezoid is the step length
+interpolant between endpoints \cite[Lecture 10]{goza}. The area of that trapezoid is the step length
 times the average endpoint derivative. Collecting unknowns gives
 \begin{equation}
  (I-\tfrac{\Delta t}{2}A)y^{k+1}=
@@ -154,7 +155,7 @@ $P$ and $b$, respectively. At each step evaluate the load at both endpoints,
 compute $y^{k+1}=Py^k+b[F(t_k)+F(t_{k+1})]/2$, and store the full state.
 Entry $n$ gives the tip displacement for A and the tip excursion for B and C.
 \subsection*{Accuracy, stability and cost}
-\textbf{Spatial error.} Expand the two neighboring samples about $x_j$ using a Taylor series.
+\textbf{Spatial error.} Following \cite[Lecture 15]{goza}, expand the neighboring samples about $x_j$.
 Odd powers cancel and the centered difference gives
 \[
  D_2u=u''+\tfrac{h^2}{12}u^{(4)}+O(h^4).
@@ -176,7 +177,7 @@ $w_1=h^2B_0/(2EI_0)$. Positive stiffness bounded away from zero keeps the same
 order. We test the complete time-dependent problem separately.
 
 \textbf{Time error.} Insert the exact solution
-into the difference equation and divide by $\Delta t$. Taylor expansion gives
+into the difference equation and divide by $\Delta t$ \cite[Lecture 11]{goza}. Taylor expansion gives
 \[
  \tau_k=\frac{y(t_{k+1})-y(t_k)}{\Delta t}
  -\frac{y'(t_k)+y'(t_{k+1})}{2}
@@ -186,7 +187,7 @@ Hence the one-step error is third order and the stable march is second order
 over a fixed time. We expect errors of size $O(h^2)+O(\Delta t^2)$ for smooth motion.
 
 \textbf{Absolute stability.} Apply (2) to
-$u'=\lambda u$. Write $z=\Delta t\lambda$ to leave $w$ for displacement.
+$u'=\lambda u$ \cite[Lecture 12]{goza}. Write $z=\Delta t\lambda$ to leave $w$ for displacement.
 Then $u^{k+1}=R(z)u^k$ with $R=(1+z/2)/(1-z/2)$. The squared denominator
 magnitude minus the squared numerator magnitude is $-2\operatorname{Re}z$.
 Thus $|R|\le1$ on the left half-plane, with equality for undamped oscillations.
@@ -201,13 +202,13 @@ That means about 4100 versus 200 steps per second.
 Our dense setup costs $O(n^3)$ once and each matrix-vector step $O(n^2)$.
 A direct stencil evaluation would cost $O(n)$ per RK stage. Step counts alone
 therefore cannot establish a runtime advantage. Trapezoid can also leave fast
-modes weakly damped or shift their phase. We check the actual outputs under refinement.
+modes weakly damped or shift their phase \cite[Lectures 13 and 21]{goza}. We check the outputs under refinement.
 \section{Correctness and numerical resolution}
 \subsection*{Independent checks of equations and implementation}
 Use a unit beam with $L=m=EI_0=1$ and unit load. Integrating $B''=1$
 twice from the free end gives $B=(1-x)^2/2$. Dividing by stiffness and
 integrating twice from the clamped end gives the uniform and
-tapered profiles
+tapered profiles \cite[Lecture 19]{goza}
 \begin{align*}
  p(x)&=x^2(6-4x+x^2)/24,\\
  p_{1/2}(x)&=-x^3/6+x\ln2+(2-x)\ln(2-x)+x-2\ln2 .
@@ -433,11 +434,15 @@ data, select illustrative inputs, develop the derivations, implement and
 test the solver, run the experiments, generate figures and tables, interpret
 the results and draft the report.
 
+\small
 \begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
 \bibitem{test} Boeing, \href{https://boeing.mediaroom.com/2010-03-28-Boeing-Completes-Ultimate-Load-Wing-Test-on-787}{\emph{Boeing Completes Ultimate-Load Wing Test on 787}}, March 28, 2010.
 \bibitem{boeing} Boeing, \href{https://www.boeing.com/content/dam/boeing/v2/airports/acaps/787_Rev_P.pdf}{\emph{787 Airplane Characteristics for Airport Planning}}, Rev. P.
 Model 787-8 general dimensions and long-range cruise, pp. 20 and 36 of PDF.
 \bibitem{nasa} NASA Glenn Research Center,
 \href{https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/earth-atmosphere-equation-metric/}{\emph{Earth Atmosphere Equation, Metric}}, lower stratosphere model.
+\bibitem{goza} Andres Goza, \emph{AE 370: Aerospace Numerical Methods},
+University of Illinois Urbana-Champaign, Fall 2026. Lecture slides 10--15, 19 and 21.
 \end{thebibliography}
 \end{document}
